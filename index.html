@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORCA Hand: Real-Time Voice Control &amp; Dexterous Skill Execution</title>
+  <meta name="description" content="Talk to a simulated ORCA hand. Gemini Live plans with tool calls, and learned ACT+ skills run at 100 Hz in MuJoCo under per-tick safety limits.">
+  <link rel="canonical" href="https://alialkharazi.github.io/hand/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://alialkharazi.github.io/hand/">
+  <meta property="og:title" content="ORCA Hand: Real-Time Voice Control &amp; Dexterous Skill Execution">
+  <meta property="og:description" content="Talk to a simulated ORCA hand. Gemini Live plans, and learned skills run at 100 Hz in MuJoCo under safety limits.">
+  <meta property="og:image" content="https://alialkharazi.github.io/hand/media/or_scene_overview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero wrap">
+  <h1>ORCA Hand <span>Real-Time Voice Control &amp; Dexterous Skill Execution</span></h1>
+  <p class="byline">Ali Alkharazi</p>
+  <p class="date">December 2026</p>
+  <nav class="pills" aria-label="Project links">
+    <a class="pill" href="#architecture">Architecture</a>
+    <a class="pill" href="#results">Results</a>
+    <a class="pill" href="#bibtex">BibTeX</a>
+  </nav>
+  <figure class="teaser">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="media/or_scene_overview.jpg">
+      <img src="media/act_plus_m5_needle_pass.gif" width="480" height="320" alt="The simulated ORCA hand picks a tool from its holder and passes it into a target ring">
+    </picture>
+    <figcaption><b>Needle pass, driven by the learned ACT+ policy.</b> A held-out test scene with no scripted rule. The pass kept 32% spare grip force, with a peak penetration of 0.45 mm. Simulation only.</figcaption>
+  </figure>
+</header>
+
+<main id="main">
+  <section id="overview" class="tint">
+    <div class="wrap"><div class="narrow">
+      <h2>Overview</h2>
+      <p>This project lets you talk to a simulated ORCA hand while it works through microsurgery-style practice tasks. It runs at two speeds. A slow brain, Gemini Live, listens, watches the simulation and acts only through structured tool calls. A fast controller runs the learned ACT+ skills at 100&nbsp;Hz in MuJoCo and keeps going while the model thinks. On every control tick, a safety layer aborts the motion if penetration exceeds 0.75&nbsp;mm or grip force headroom drops below 10%, whoever gave the command.</p>
+    </div></div>
+  </section>
+
+  <section id="architecture">
+    <div class="wrap">
+      <h2>System architecture</h2>
+      <p class="lead">The language model never sends motor commands itself. It asks for a move or a skill, and the local controller decides whether each tick is safe to continue.</p>
+      <div class="diagram">
+        <svg class="wide" viewBox="0 0 1080 296" role="img" aria-label="Voice goes to Gemini Live, which calls primitives and ACT+ skills. SafePlanner checks every 100 Hz tick before the commands drive MuJoCo at real time. The camera picture and tool results return to Gemini.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>
+        <rect class="zone" x="218" y="8" width="196" height="186" rx="14"/><text class="z" x="316" y="34">Slow: conversation</text>
+        <rect class="zone" x="438" y="8" width="634" height="186" rx="14"/><text class="z" x="755" y="34">Fast: 100 Hz control on the local machine</text>
+        <rect class="box" x="8" y="54" width="168" height="116" rx="10"/><text class="t" x="92" y="88">User voice</text><text class="s" x="92" y="112">microphone audio</text><text class="s" x="92" y="132">16 kHz</text>
+        <rect class="box" x="232" y="54" width="168" height="116" rx="10"/><text class="t" x="316" y="88">Gemini Live</text><text class="s" x="316" y="112">vision + structured</text><text class="s" x="316" y="132">tool calls</text>
+        <rect class="box" x="452" y="54" width="176" height="116" rx="10"/><text class="t" x="540" y="88">Primitives + skills</text><text class="s" x="540" y="112">primitives.py</text><text class="s" x="540" y="132">ACT+ policy</text>
+        <rect class="box safe" x="668" y="54" width="176" height="116" rx="10"/><text class="t" x="756" y="88">SafePlanner</text><text class="s" x="756" y="112">checks every tick</text><text class="s" x="756" y="132">at 100 Hz</text>
+        <rect class="box" x="884" y="54" width="174" height="116" rx="10"/><text class="t" x="971" y="88">MuJoCo 4.1</text><text class="s" x="971" y="112">500 Hz physics</text><text class="s" x="971" y="132">1.0× real time</text>
+        <path class="wire" marker-end="url(#a)" d="M180 112H228"/>
+        <path class="wire" marker-end="url(#a)" d="M404 112H448"/>
+        <path class="wire" marker-end="url(#a)" d="M632 112H664"/>
+        <path class="wire" marker-end="url(#a)" d="M848 112H880"/>
+        <path class="wire back" marker-end="url(#a)" d="M971 174V244H316V174"/><text class="bt" x="643" y="270">Camera picture (at most 1 a second) and tool results, including why a move was stopped</text></svg>
+        <svg class="tall" viewBox="0 0 340 712" role="img" aria-label="Voice goes to Gemini Live, which calls primitives and ACT+ skills. SafePlanner checks every 100 Hz tick before the commands drive MuJoCo at real time. The camera picture and tool results return to Gemini.">
+        <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>
+        <rect class="zone" x="8" y="262" width="256" height="442" rx="14"/><text class="z" x="164" y="286">Fast: 100 Hz control</text>
+        <rect class="box" x="24" y="8" width="224" height="104" rx="10"/><text class="t" x="136" y="42">User voice</text><text class="s" x="136" y="66">microphone audio</text><text class="s" x="136" y="86">16 kHz</text>
+        <rect class="box" x="24" y="136" width="224" height="104" rx="10"/><text class="t" x="136" y="170">Gemini Live</text><text class="s" x="136" y="194">vision + structured</text><text class="s" x="136" y="214">tool calls</text>
+        <rect class="box" x="24" y="300" width="224" height="104" rx="10"/><text class="t" x="136" y="334">Primitives + skills</text><text class="s" x="136" y="358">primitives.py</text><text class="s" x="136" y="378">ACT+ policy</text>
+        <rect class="box safe" x="24" y="436" width="224" height="104" rx="10"/><text class="t" x="136" y="470">SafePlanner</text><text class="s" x="136" y="494">checks every tick</text><text class="s" x="136" y="514">at 100 Hz</text>
+        <rect class="box" x="24" y="572" width="224" height="104" rx="10"/><text class="t" x="136" y="606">MuJoCo 4.1</text><text class="s" x="136" y="630">500 Hz physics</text><text class="s" x="136" y="650">1.0× real time</text>
+        <path class="wire" marker-end="url(#b)" d="M136 116V132"/>
+        <path class="wire" marker-end="url(#b)" d="M136 408V432"/>
+        <path class="wire" marker-end="url(#b)" d="M136 544V568"/>
+        <path class="wire" marker-end="url(#b)" d="M64 244V296"/>
+        <path class="wire back" marker-end="url(#b)" d="M252 624H292V188H252"/><text class="bt" transform="translate(314 406) rotate(-90)">Camera picture and tool results</text></svg>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>What Gemini can ask for</h3>
+          <p>Move the gantry (up to 30 mm per axis per call), set a finger, set a hand preset, run a learned skill, read the scene, or stop.</p>
+        </div>
+        <div class="card">
+          <h3>What runs the skills</h3>
+          <p>One shared ACT+ checkpoint covers five tasks. It sees the robot's state, not images, and outputs 21 position targets: the 17-DoF hand with its wrist, plus a 4-axis gantry.</p>
+        </div>
+        <div class="card">
+          <h3>What stops a bad motion</h3>
+          <p><code>SafePlanner</code> aborts a motion that crosses a limit. The hand then releases, backs off and can approach again.</p>
+        </div>
+        <div class="card">
+          <h3>What keeps it real time</h3>
+          <p>Voice, network and rendering run apart from the physics. Late frames are dropped instead of slowing the simulation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voice" class="tint">
+    <div class="wrap">
+      <h2>Live voice control</h2>
+      <p class="lead">Press one button and start talking. Gemini sees the same picture you do, answers out loud and moves the hand.</p>
+      <dl class="stats">
+        <div><dt>real-time simulation, streamed at 1280×720</dt><dd>1.0×</dd></div>
+        <div><dt>to stop the hand with the red button, in one local test</dt><dd>8 ms</dd></div>
+        <div><dt>live test call, 14 turns</dt><dd>150 s</dd></div>
+        <div><dt>tool calls succeeded in that call</dt><dd>10/10</dd></div>
+      </dl>
+      <div class="grid">
+        <div class="card">
+          <h3>Stopping is local</h3>
+          <p>The red button acts on the local machine straight away. A spoken "stop" also works, but it has to reach Google and come back first.</p>
+        </div>
+        <div class="card">
+          <h3>The API key stays put</h3>
+          <p>You enter the key once. It is saved in a local <code>.env</code> file that git ignores and only your user can read. The browser only ever gets the last four characters back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="motion">
+    <div class="wrap">
+      <h2>Human-like motion from HRDexDB</h2>
+      <p class="lead">Hand presets and finger curls follow the timing of recorded human hands instead of moving every joint in a straight line.</p>
+      <dl class="stats">
+        <div><dt>human sequences, 2,951 frames</dt><dd>12</dd></div>
+        <div><dt>finger joints mapped to ORCA</dt><dd>16</dd></div>
+        <div><dt>of the joint jerk on <code>pinch</code>, against linear motion</dt><dd>~1/4</dd></div>
+        <div><dt>real time with human motion on</dt><dd>0.997×</dd></div>
+      </dl>
+      <div class="grid center">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Grasp checks">
+          <table>
+            <caption>Smoother motion did not cost grasps. Tool still held after the approach, out of 40 tries.</caption>
+            <thead><tr><th scope="col">Approach</th><th scope="col">Human</th><th scope="col">Linear</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Open hand</th><td>33/40</td><td>33/40</td></tr>
+              <tr><th scope="row"><code>pre_grasp</code> first</th><td>37/40</td><td>35/40</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>A pinch now takes 1.0 s instead of 0.35 s.</li>
+          <li>Thumb and index still end at the grasp poses verified earlier.</li>
+          <li><code>point</code> is the exception: its joint jerk roughly doubled.</li>
+          <li>ORCA has no wrist pitch, so wrist bending in the recordings is dropped.</li>
+        </ul>
+      </div>
+      <div class="note">
+        <p><b>Non-commercial data.</b> <a href="https://snuvclab.github.io/HRDexDB/">HRDexDB</a> is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. The motion curves made from it are for non-commercial use only and need credit to the dataset's authors. Commercial use needs curves rebuilt from other recordings.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="tint">
+    <div class="wrap">
+      <h2>Results</h2>
+      <p class="lead">The main test is a chain of skills in one continuous run. The hand carries on from wherever the last step left it, on unseen seeds with varied friction.</p>
+      <div class="grid center">
+        <figure>
+          <img class="shot" src="media/long_horizon_chain.gif" width="320" height="200" loading="lazy" alt="The hand works through five tasks in a row while an overlay shows time, grip headroom, penetration and retries">
+          <figcaption><b>Five steps in one run, at 3× speed.</b> Incision trace (M2), needle pass (M5), suture tension (M6), occluded localisation (M8) and tool handoff (M10). This is a selected successful run, with two retries on the handoff.</figcaption>
+        </figure>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Chain completion">
+          <table>
+            <caption>Chains completed. The 80 chains pool two 40-chain seed sets. The five-step result was 40% on one and 65% on the other.</caption>
+            <thead><tr><th scope="col">Chain</th><th scope="col">40 chains</th><th scope="col">80 chains</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Four steps, M2 to M8</th><td>67.5%</td><td><b>70.0%</b></td></tr>
+              <tr><th scope="row">Five steps, M2 to M10</th><td>40%</td><td><b>52.5%</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid" style="margin-top: 40px">
+        <div class="card">
+          <h3>What holds up</h3>
+          <p>In the 40-chain benchmark, every step that passed stayed within both limits: at most 0.75 mm penetration and at least 10% force headroom.</p>
+        </div>
+        <div class="card">
+          <h3>What doesn't yet</h3>
+          <ul>
+            <li>11–19% of retries cross 0.75 mm for one control tick before the abort acts.</li>
+            <li>With no wrist pitch, held tools hang 37–50° off vertical and tip over when released.</li>
+            <li>Everything here is simulated. Nothing has been tested on a real hand or in real surgery.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <figure><img src="media/or_scene_overview.jpg" width="1200" height="675" loading="lazy" alt="Practice scene with a tool tray, tissue pad and the ORCA hand on a teal drape"><figcaption>The practice scene: tool tray, tissue pad and suture card.</figcaption></figure>
+        <figure><img src="media/or_microscope_view.jpg" width="1200" height="675" loading="lazy" alt="Top-down view of the hand next to the tissue pad"><figcaption>The same bench from the microscope camera.</figcaption></figure>
+        <figure><img src="media/orca_suture_closeup.jpg" width="1200" height="675" loading="lazy" alt="The hand pinches a suture holder above a small receptacle"><figcaption>Suture tension (M6).</figcaption></figure>
+        <figure><img src="media/orca_stationary_hold.jpg" width="1200" height="675" loading="lazy" alt="The hand holds a tool tip above a small receptacle"><figcaption>Stationary hold (M9), driven by a rule instead of ACT+.</figcaption></figure>
+        <figure class="third"><img src="media/orca_in_hand_rotation.gif" width="320" height="240" loading="lazy" alt="The hand rotates a ball in its palm"><figcaption>In-hand rotation, reinforcement learning policy.</figcaption></figure>
+        <figure class="third"><img src="media/orca_lift.gif" width="320" height="240" loading="lazy" alt="The hand lifts an object off the table"><figcaption>Lift, reinforcement learning policy.</figcaption></figure>
+        <figure class="third"><img src="media/orca_play_tour.gif" width="400" height="253" loading="lazy" alt="The hand among a ball, a can, a rod and cubes"><figcaption>Tour of the practice objects.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="bibtex">
+    <div class="wrap"><div class="narrow">
+      <h2>BibTeX</h2>
+      <div class="bib">
+        <button class="copy" type="button" aria-live="polite" hidden>Copy</button>
+        <pre tabindex="0"><code id="bibtex-entry" style="padding:0;background:none">@misc{alkharazi2026orcahand,
+  title  = {{ORCA} Hand: Real-Time Voice Control and Dexterous Skill Execution},
+  author = {Alkharazi, Ali},
+  year   = {2026},
+  month  = dec,
+  url    = {https://alialkharazi.github.io/hand/}
+}</code></pre>
+      </div>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><div class="narrow">
+    <p>Hand model: <a href="https://github.com/orcahand/orcahand_description">orcahand_description</a> (MIT). Tray, gauze and needle: <a href="https://github.com/med-air/SurRoL">SurRoL</a> (MIT). Retractor and raspatory: adapted from <a href="https://zenodo.org/records/10091715">3D-COSI</a>, Luijten et al. 2023 (CC BY 4.0), simplified and rescaled.</p>
+    <p>Page layout inspired by <a href="https://nerfies.github.io/">Nerfies</a> and <a href="https://edit-policy.github.io/">EDIT</a>.</p>
+  </div></div>
+</footer>
+</body>
+</html>
